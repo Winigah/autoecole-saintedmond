@@ -100,6 +100,71 @@ class RevisionServiceStaff {
     return [];
   }
 
+  /// Nettoie un nom de fichier pour le stockage cloud
+  static String _sanitizeFileName(String raw) {
+    final cleaned = raw
+        .toLowerCase()
+        .replaceAll(RegExp(r'[àáâãäå]'), 'a')
+        .replaceAll(RegExp(r'[èéêë]'), 'e')
+        .replaceAll(RegExp(r'[ìíîï]'), 'i')
+        .replaceAll(RegExp(r'[òóôõö]'), 'o')
+        .replaceAll(RegExp(r'[ùúûü]'), 'u')
+        .replaceAll(RegExp(r'[ç]'), 'c')
+        .replaceAll(RegExp(r'[^a-z0-9._-]'), '_');
+    return cleaned.endsWith('.pdf') ? cleaned : '$cleaned.pdf';
+  }
+
+  /// Téléverse un PDF depuis le téléphone vers Supabase Storage (bucket "revisions")
+  /// puis publie le document pour les candidats.
+  /// Retourne `null` en cas de succès, ou un message d'erreur explicite.
+  static Future<String?> uploadPdfAndAddDocument({
+    required Uint8List fileBytes,
+    required String fileName,
+    required String titre,
+    required String description,
+    required String categorie,
+    required String taille,
+  }) async {
+    final safeName = _sanitizeFileName(fileName);
+    final storagePath = 'cours_${DateTime.now().millisecondsSinceEpoch}_$safeName';
+    final uploadUrl = Uri.parse('${SupabaseConfig.url}/storage/v1/object/revisions/$storagePath');
+
+    try {
+      final uploadRes = await http.post(
+        uploadUrl,
+        headers: {
+          'apikey': SupabaseConfig.anonKey,
+          'Authorization': 'Bearer ${SupabaseConfig.anonKey}',
+          'Content-Type': 'application/pdf',
+          'x-upsert': 'true',
+        },
+        body: fileBytes,
+      ).timeout(const Duration(seconds: 45));
+
+      if (uploadRes.statusCode != 200 && uploadRes.statusCode != 201) {
+        debugPrint('Erreur upload Storage (${uploadRes.statusCode}): ${uploadRes.body}');
+        if (uploadRes.statusCode == 404 || uploadRes.body.contains('Bucket not found')) {
+          return 'Le dossier cloud "revisions" n\'est pas encore créé dans Supabase Storage.';
+        }
+        return 'Échec de l\'envoi du fichier PDF (${uploadRes.statusCode}).';
+      }
+
+      final publicUrl = '${SupabaseConfig.url}/storage/v1/object/public/revisions/$storagePath';
+      final ok = await addDocument(
+        titre: titre,
+        description: description,
+        categorie: categorie,
+        urlPdf: publicUrl,
+        taille: taille,
+      );
+
+      return ok ? null : 'Fichier envoyé, mais erreur lors de la publication.';
+    } catch (e) {
+      debugPrint('Exception upload PDF: $e');
+      return 'Connexion impossible lors de l\'envoi du fichier.';
+    }
+  }
+
   /// Ajoute un nouveau cours / support PDF visible instantanément par les élèves
   static Future<bool> addDocument({
     required String titre,
