@@ -290,11 +290,9 @@ class CandidatService {
           } catch (_) {}
         }
 
-        if (docs.isNotEmpty) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString(_keyCachedDocs, jsonEncode(docs.map((d) => d.toJson()).toList()));
-          return docs;
-        }
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_keyCachedDocs, jsonEncode(docs.map((d) => d.toJson()).toList()));
+        return docs;
       }
     } catch (_) {}
 

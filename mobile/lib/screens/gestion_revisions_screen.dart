@@ -65,7 +65,7 @@ class _GestionRevisionsScreenState extends State<GestionRevisionsScreen> {
     );
 
     if (conf == true) {
-      final ok = await RevisionServiceStaff.deleteDocument(doc.id);
+      final ok = await RevisionServiceStaff.deleteDocument(doc.id, urlPdf: doc.urlPdf);
       if (ok) {
         _loadDocs();
         if (mounted) {

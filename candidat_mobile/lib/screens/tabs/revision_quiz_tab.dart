@@ -4,7 +4,9 @@ import '../../models/revision_document.dart';
 import '../../services/candidat_service.dart';
 
 class RevisionQuizTab extends StatefulWidget {
-  const RevisionQuizTab({super.key});
+  final int refreshToken;
+
+  const RevisionQuizTab({super.key, this.refreshToken = 0});
 
   @override
   State<RevisionQuizTab> createState() => _RevisionQuizTabState();
@@ -21,8 +23,18 @@ class _RevisionQuizTabState extends State<RevisionQuizTab> {
     _loadDocuments();
   }
 
-  Future<void> _loadDocuments() async {
-    setState(() => _isLoading = true);
+  @override
+  void didUpdateWidget(covariant RevisionQuizTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshToken != widget.refreshToken) {
+      _loadDocuments(silent: true);
+    }
+  }
+
+  Future<void> _loadDocuments({bool silent = false}) async {
+    if (!silent) {
+      setState(() => _isLoading = true);
+    }
     final docs = await CandidatService.getDocumentsRevision();
     if (!mounted) return;
     setState(() {

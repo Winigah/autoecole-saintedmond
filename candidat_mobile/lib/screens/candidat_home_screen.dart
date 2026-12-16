@@ -18,6 +18,7 @@ class CandidatHomeScreen extends StatefulWidget {
 
 class _CandidatHomeScreenState extends State<CandidatHomeScreen> {
   int _currentIndex = 0;
+  int _revisionRefreshToken = 0;
   late CandidatPortalData _portalData;
   bool _isRefreshing = false;
 
@@ -39,6 +40,7 @@ class _CandidatHomeScreenState extends State<CandidatHomeScreen> {
       if (fresh != null && mounted) {
         setState(() {
           _portalData = fresh;
+          _revisionRefreshToken++;
         });
         if (!silencieux) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -98,11 +100,14 @@ class _CandidatHomeScreenState extends State<CandidatHomeScreen> {
         data: _portalData,
         onNavToPlanning: () => setState(() => _currentIndex = 1),
         onNavToFinances: () => setState(() => _currentIndex = 2),
-        onNavToRevision: () => setState(() => _currentIndex = 3),
+        onNavToRevision: () => setState(() {
+          _currentIndex = 3;
+          _revisionRefreshToken++;
+        }),
       ),
       PlanningTab(data: _portalData, onRefresh: () => _actualiser(silencieux: false)),
       FinancesTab(data: _portalData),
-      const RevisionQuizTab(),
+      RevisionQuizTab(refreshToken: _revisionRefreshToken),
     ];
 
     return Scaffold(
@@ -238,7 +243,12 @@ class _CandidatHomeScreenState extends State<CandidatHomeScreen> {
         ),
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
-          onTap: (idx) => setState(() => _currentIndex = idx),
+          onTap: (idx) => setState(() {
+            _currentIndex = idx;
+            if (idx == 3) {
+              _revisionRefreshToken++;
+            }
+          }),
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
           selectedItemColor: const Color(0xFF2563EB),

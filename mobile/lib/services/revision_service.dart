@@ -209,13 +209,24 @@ class RevisionServiceStaff {
     }
   }
 
-  /// Supprime un document de révision
-  static Future<bool> deleteDocument(String id) async {
+  /// Supprime un document de révision (et le fichier PDF associé s'il est hébergé sur Supabase Storage)
+  static Future<bool> deleteDocument(String id, {String? urlPdf}) async {
     try {
       final safeId = Uri.encodeComponent(id);
       final url = Uri.parse('${SupabaseConfig.url}/rest/v1/presences?id=eq.$safeId');
       final res = await http.delete(url, headers: _headers).timeout(const Duration(seconds: 8));
-      return res.statusCode == 200 || res.statusCode == 204;
+      final deletedRow = res.statusCode == 200 || res.statusCode == 204;
+
+      if (deletedRow && urlPdf != null && urlPdf.contains('/storage/v1/object/public/revisions/')) {
+        try {
+          final filePath = urlPdf.split('/storage/v1/object/public/revisions/').last;
+          if (filePath.isNotEmpty) {
+            final storageUrl = Uri.parse('${SupabaseConfig.url}/storage/v1/object/revisions/$filePath');
+            await http.delete(storageUrl, headers: _headers).timeout(const Duration(seconds: 6));
+          }
+        } catch (_) {}
+      }
+      return deletedRow;
     } catch (e) {
       debugPrint('Erreur suppression support: $e');
       return false;
