@@ -769,37 +769,40 @@ class DashboardTab extends StatelessWidget {
             ),
             child: Icon(icon, size: 18, color: const Color(0xFF2563EB)),
           ),
-          const SizedBox(width: 11),
+          const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              titre,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1E293B),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
-            decoration: BoxDecoration(
-              color: badgeColor,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(statusIcon, size: 12.5, color: textColor),
-                const SizedBox(width: 4),
                 Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11,
+                  titre,
+                  style: const TextStyle(
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: textColor,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: badgeColor,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(statusIcon, size: 12.5, color: textColor),
+                      const SizedBox(width: 4),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: textColor,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
