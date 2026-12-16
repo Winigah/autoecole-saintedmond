@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/candidat.dart';
@@ -321,7 +322,7 @@ class DatabaseService {
   // ==========================================
 
   /// Ajoute une séance planifiée pour un candidat et la pousse vers Supabase
-  Future<bool> ajouterSeance({
+  Future<String?> ajouterSeance({
     required String candidatId,
     required String typeSeance,
     required String dateHeure,
@@ -329,9 +330,9 @@ class DatabaseService {
     required String moniteurNom,
     String? notes,
   }) async {
-    final client = SupabaseConfig.client;
+    final suffix = candidatId.length >= 4 ? candidatId.substring(0, 4) : candidatId;
     final seance = {
-      'id': 'seance_${DateTime.now().millisecondsSinceEpoch}_${candidatId.substring(0, 4)}',
+      'id': 'seance_${DateTime.now().millisecondsSinceEpoch}_$suffix',
       'candidat_id': candidatId,
       'type_seance': typeSeance,
       'date_heure': dateHeure,
@@ -341,13 +342,31 @@ class DatabaseService {
       if (notes != null && notes.isNotEmpty) 'notes': notes,
     };
     try {
-      if (client != null) {
-        await client.from('seances').upsert(seance);
+      final url = Uri.parse('${SupabaseConfig.url}/rest/v1/seances');
+      final res = await http
+          .post(
+            url,
+            headers: {
+              'apikey': SupabaseConfig.anonKey,
+              'Authorization': 'Bearer ${SupabaseConfig.anonKey}',
+              'Content-Type': 'application/json',
+              'Prefer': 'resolution=merge-duplicates,return=minimal',
+            },
+            body: jsonEncode(seance),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (res.statusCode == 200 || res.statusCode == 201 || res.statusCode == 204) {
+        return null; // Succès
       }
-      return true;
+      debugPrint('Erreur ajout séance HTTP ${res.statusCode}: ${res.body}');
+      if (res.statusCode == 404 || res.body.contains('PGRST205')) {
+        return 'La table "seances" n\'existe pas encore dans Supabase.';
+      }
+      return 'Erreur serveur (${res.statusCode}) lors de l\'enregistrement.';
     } catch (e) {
       debugPrint('Erreur ajout séance Supabase: $e');
-      return false;
+      return 'Connexion impossible ou délai dépassé. Vérifiez votre réseau.';
     }
   }
 

@@ -1278,32 +1278,51 @@ class _CandidatsTabState extends State<CandidatsTab> {
                               ? null
                               : () async {
                                   if (selectedDate == null || selectedTime == null) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Veuillez choisir une date et une heure.'),
-                                          backgroundColor: Color(0xFFEF4444)),
+                                    ScaffoldMessenger.of(this.context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Veuillez choisir une date et une heure.'),
+                                        backgroundColor: Color(0xFFEF4444),
+                                      ),
                                     );
                                     return;
                                   }
-                                  final dt = DateTime(selectedDate!.year, selectedDate!.month, selectedDate!.day,
-                                      selectedTime!.hour, selectedTime!.minute);
-                                  setSave(() => isSaving = true);
-                                  final ok = await DatabaseService.instance.ajouterSeance(
-                                    candidatId: c.id,
-                                    typeSeance: typeSeance,
-                                    dateHeure: dt.toIso8601String(),
-                                    dureeMinutes: dureeMinutes,
-                                    moniteurNom: moniteurController.text.trim().isEmpty
-                                        ? 'Moniteur Saint Edmond'
-                                        : moniteurController.text.trim(),
-                                    notes: notesController.text.trim(),
+                                  final dt = DateTime(
+                                    selectedDate!.year,
+                                    selectedDate!.month,
+                                    selectedDate!.day,
+                                    selectedTime!.hour,
+                                    selectedTime!.minute,
                                   );
-                                  setSave(() => isSaving = false);
-                                  if (!context.mounted) return;
-                                  Navigator.pop(ctx);
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  final messenger = ScaffoldMessenger.of(this.context);
+                                  setSave(() => isSaving = true);
+                                  String? err;
+                                  try {
+                                    err = await DatabaseService.instance.ajouterSeance(
+                                      candidatId: c.id,
+                                      typeSeance: typeSeance,
+                                      dateHeure: dt.toIso8601String(),
+                                      dureeMinutes: dureeMinutes,
+                                      moniteurNom: moniteurController.text.trim().isEmpty
+                                          ? 'Moniteur Saint Edmond'
+                                          : moniteurController.text.trim(),
+                                      notes: notesController.text.trim(),
+                                    );
+                                  } catch (e) {
+                                    err = 'Erreur inattendue : $e';
+                                  } finally {
+                                    if (ctx2.mounted) {
+                                      setSave(() => isSaving = false);
+                                    }
+                                  }
+                                  if (!ctx.mounted) return;
+                                  if (err == null) {
+                                    Navigator.pop(ctx);
+                                  }
+                                  messenger.showSnackBar(
                                     SnackBar(
-                                      content: Text(ok ? 'Séance planifiée avec succès !' : 'Erreur lors de l\'enregistrement.'),
-                                      backgroundColor: ok ? const Color(0xFF059669) : const Color(0xFFEF4444),
+                                      content: Text(err ?? 'Séance planifiée avec succès !'),
+                                      backgroundColor:
+                                          err == null ? const Color(0xFF059669) : const Color(0xFFEF4444),
                                     ),
                                   );
                                 },
